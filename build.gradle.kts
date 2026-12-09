@@ -71,6 +71,30 @@ exampleClasses.forEach { (taskName, main) ->
     }
 }
 
+tasks.register<JavaExec>("runLiveProbe") {
+    group = "examples"
+    description = "Probe a live VM service; pass -Purl=ws://... or use VM_SERVICE_URL"
+    mainClass = "io.github.mdddj.dartvmservice.examples.LiveProbe"
+    classpath = sourceSets.main.get().runtimeClasspath
+    (project.findProperty("url") as String?)?.let { args(it) }
+}
+
+tasks.register<JavaExec>("runDeviceProbe") {
+    group = "examples"
+    description = "Report the device and run a real hot reload; pass -Purl=ws://..."
+    mainClass = "io.github.mdddj.dartvmservice.examples.DeviceProbe"
+    classpath = sourceSets.main.get().runtimeClasspath
+    (project.findProperty("url") as String?)?.let { args(it) }
+}
+
+tasks.register<JavaExec>("runDeviceInfoProbe") {
+    group = "examples"
+    description = "Evaluate dart:io/dart:ui on the live app to identify the device"
+    mainClass = "io.github.mdddj.dartvmservice.examples.DeviceInfoProbe"
+    classpath = sourceSets.main.get().runtimeClasspath
+    (project.findProperty("url") as String?)?.let { args(it) }
+}
+
 publishing {
     publications {
         create<MavenPublication>("maven") {

@@ -25,7 +25,7 @@ dependencies {
 Build, test and install locally:
 
 ```sh
-./gradlew build               # compile + tests (25 tests) + jar
+./gradlew build               # compile + tests (33 tests) + jar
 ./gradlew publishToMavenLocal  # install into ~/.m2
 ```
 
@@ -130,6 +130,33 @@ vm.setTimeDilation(isolate.id, 2.0)
 vm.evict(isolate.id, "AssetManifest.bin")
 ```
 
+## Which device is this?
+
+The VM service never reveals the hardware: `getVM` reports only `operatingSystem` and
+`targetCPU`. The SDK resolves a `127.0.0.1:<port>` address back to the real device by
+reading the host's `iproxy` tunnel table and querying the connected hardware:
+
+```kotlin
+val host = vm.hostDevice()
+println(host?.describe())
+// iPhone 12 Pro Max (iPhone13,4) "my iPhone" iOS 27.2.1 [wired] via iproxy 59736->55112
+println(host?.isPhysicalDevice) // true: USB-forwarded, not a simulator
+```
+
+These helpers are host-side only (they shell out to `ps`/PowerShell, `xcrun`, and
+libimobiledevice) and are not part of the wire protocol. Platform support:
+
+| Platform | `iproxy` lookup | Device info |
+| --- | --- | --- |
+| macOS | `ps` | `devicectl` (physical + simulators) + libimobiledevice |
+| Linux | `ps` | libimobiledevice (`libimobiledevice-utils`) |
+| Windows | PowerShell `Get-CimInstance Win32_Process` | libimobiledevice (`idevice_id.exe`, `ideviceinfo.exe`) |
+
+Missing tools are skipped: `hostDevice()` returns `null` rather than throwing. The
+marketing name for physical devices comes from a built-in `ProductType` table when
+`devicectl` is unavailable. Lower-level pieces: `portForwards()`, `connectedDevices()`,
+`hostDeviceForServicePort(port)`.
+
 ## Design
 
 - `VmService` is a handle around one WebSocket (JDK `java.net.http.WebSocket`); share it freely
@@ -156,6 +183,9 @@ VM_SERVICE_URL='http://127.0.0.1:59260/6jEJRXniY7s=/' ./gradlew runSmoke
 ./gradlew runHot
 ./gradlew runHttpMonitor
 ./gradlew runFlutter
+./gradlew runLiveProbe  -Purl=ws://127.0.0.1:<port>/<token>=/ws   # broad RPC probe
+./gradlew runDeviceProbe -Purl=...                                # device + real hot reload
+./gradlew runDeviceInfoProbe -Purl=...                            # host device + Platform info
 ```
 
 ## Publishing
